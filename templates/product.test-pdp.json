@@ -6,7 +6,8 @@
  * or related systems. Please exercise caution as any changes
  * made to this file may be overwritten.
  * ------------------------------------------------------------
- */{
+ */
+{
   "sections": {
     "main": {
       "type": "product-information",
@@ -24,6 +25,7 @@
             "slideshow_mobile_controls_style": "dots",
             "thumbnail_position": "right",
             "thumbnail_width": 44,
+            "thumbnail_radius": 0,
             "aspect_ratio": "1",
             "constrain_to_viewport": true,
             "media_fit": "contain",
@@ -70,7 +72,6 @@
               "type": "group",
               "name": "Header",
               "settings": {
-                "open_in_new_tab": false,
                 "content_direction": "column",
                 "vertical_on_mobile": true,
                 "horizontal_alignment": "flex-start",
@@ -98,6 +99,9 @@
                 "overlay_color": "#00000026",
                 "overlay_style": "solid",
                 "gradient_direction": "to top",
+                "link": "",
+                "open_in_new_tab": false,
+                "placeholder": "",
                 "padding-block-start": 0,
                 "padding-block-end": 0,
                 "padding-inline-start": 0,
@@ -158,6 +162,14 @@
                 "price_tVjtKg"
               ]
             },
+            "product_meta_aurenyx": {
+              "type": "custom-liquid",
+              "name": "B2B Produktdaten",
+              "settings": {
+                "custom_liquid": "{% assign current_variant = closest.product.selected_or_first_available_variant %}<div class=\"aurenyx-product-meta\"><div class=\"aurenyx-product-meta__head\"><strong>{{ closest.product.vendor }}</strong><span>Profi-Sortiment</span></div>{% if closest.product.type != blank %}<div class=\"aurenyx-product-meta__row\"><span>Produkttyp</span><strong>{{ closest.product.type }}</strong></div>{% endif %}{% if current_variant.sku != blank %}<div class=\"aurenyx-product-meta__row\"><span>SKU</span><strong>{{ current_variant.sku }}</strong></div>{% endif %}{% if current_variant.barcode != blank %}<div class=\"aurenyx-product-meta__row\"><span>EAN</span><strong>{{ current_variant.barcode }}</strong></div>{% endif %}<div class=\"aurenyx-product-meta__trust\"><span>Lieferzeit: 3-4 Tage</span><span>Fuer Salons & Fachpartner</span></div></div>"
+              },
+              "blocks": {}
+            },
             "divider_VJhene": {
               "type": "_divider",
               "name": "t:names.divider",
@@ -188,6 +200,7 @@
               "settings": {
                 "stacking": true,
                 "show_pickup_availability": false,
+                "gift_card_form": true,
                 "padding-block-start": 0,
                 "padding-block-end": 0,
                 "padding-inline-start": 0,
@@ -224,14 +237,6 @@
                 "custom_liquid": "{{ closest.product.description | replace: '<p><strong>Lieferzeit:</strong> 3-4 Tage.</p>', '' | replace: '<p>Lieferzeit: 3-4 Tage.</p>', '' | replace: '<strong>Lieferzeit:</strong> 3-4 Tage.', '' | replace: 'Lieferzeit: 3-4 Tage.', '' }}"
               },
               "blocks": {}
-            },
-            "product_meta_aurenyx": {
-              "type": "custom-liquid",
-              "name": "B2B Produktdaten",
-              "settings": {
-                "custom_liquid": "{% assign current_variant = closest.product.selected_or_first_available_variant %}<div class=\"aurenyx-product-meta\"><div class=\"aurenyx-product-meta__head\"><strong>{{ closest.product.vendor }}</strong><span>Profi-Sortiment</span></div>{% if closest.product.type != blank %}<div class=\"aurenyx-product-meta__row\"><span>Produkttyp</span><strong>{{ closest.product.type }}</strong></div>{% endif %}{% if current_variant.sku != blank %}<div class=\"aurenyx-product-meta__row\"><span>SKU</span><strong>{{ current_variant.sku }}</strong></div>{% endif %}{% if current_variant.barcode != blank %}<div class=\"aurenyx-product-meta__row\"><span>EAN</span><strong>{{ current_variant.barcode }}</strong></div>{% endif %}<div class=\"aurenyx-product-meta__trust\"><span>Lieferzeit: 3-4 Tage</span><span>Fuer Salons & Fachpartner</span></div></div>"
-              },
-              "blocks": {}
             }
           },
           "block_order": [
@@ -244,15 +249,34 @@
           ]
         }
       },
+      "disabled": true,
       "settings": {
         "content_width": "content-center-aligned",
         "desktop_media_position": "left",
         "equal_columns": false,
         "limit_details_width": false,
         "gap": 48,
+        "enable_sticky_add_to_cart": true,
         "color_scheme": "",
         "padding-block-start": 0,
         "padding-block-end": 0
+      }
+    },
+    "aurenyx_main_product_BPYt3q": {
+      "type": "aurenyx-main-product",
+      "name": "AURENYX Product Main",
+      "settings": {
+        "accent_color": "#5b1422",
+        "button_bg": "#1a1a1a",
+        "button_text": "#ffffff",
+        "show_rating_placeholder": true,
+        "rating_score": "4.9",
+        "rating_count": "128",
+        "delivery_text": "Lieferung in 3–4 Werktagen",
+        "free_shipping_text": "Versandfrei bei Bestellungen ab 50.00€",
+        "return_text": "Du kannst deine Bestellung innerhalb von 14 Tagen zurücksenden",
+        "bonus_text": "",
+        "default_manufacturer": "<p>hioo professional • EU-konforme Salon-Haarpflege.</p>"
       }
     },
     "product_recommendations_qggXJq": {
@@ -399,6 +423,8 @@
   },
   "order": [
     "main",
+    "aurenyx_main_product_BPYt3q",
     "product_recommendations_qggXJq"
   ]
 }
+
