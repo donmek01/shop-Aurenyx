@@ -1,0 +1,965 @@
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign best_price_30d = product.metafields.custom.best_price_30d.value
+-%}
+
+<div id="ax-pdp-{{ section.id }}" data-stock="{{ section.settings.label_stock | escape }}" data-out="{{ section.settings.label_out | escape }}" data-cart="{{ section.settings.label_cart | escape }}" data-sold="{{ section.settings.label_sold | escape }}" class="ax-pdp">
+  <div class="ax-pdp__grid">
+    
+    <!-- LEFT COLUMN: STICKY GALLERY -->
+    <div class="ax-pdp__media">
+      <div class="ax-pdp__main-stage">
+        {% if product.media.size > 0 %}
+          {% for media in product.media %}
+            <div class="ax-pdp__slide {% if forloop.first %}is-active{% endif %}" data-media-id="{{ media.id }}" data-index="{{ forloop.index0 }}">
+              {% if media.media_type == 'image' %}
+                <img
+                  src="{{ media | image_url: width: 1400 }}"
+                  srcset="{{ media | image_url: width: 600 }} 600w, {{ media | image_url: width: 1000 }} 1000w, {{ media | image_url: width: 1400 }} 1400w"
+                  sizes="(max-width: 989px) 100vw, 50vw"
+                  alt="{{ media.alt | default: product.title | escape }}"
+                  width="{{ media.width }}"
+                  height="{{ media.height }}"
+                  {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}
+                >
+              {% else %}
+                {{ media | media_tag: controls: true }}
+              {% endif %}
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="ax-pdp__slide is-active">
+            {{ 'product-1' | placeholder_svg_tag: 'ax-pdp__placeholder' }}
+          </div>
+        {% endif %}
+
+        <button type="button" class="ax-pdp__zoom-btn" aria-label="{{ section.settings.label_zoom | escape }}" data-zoom-trigger>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35M11 8v6M8 11h6"/>
+          </svg>
+        </button>
+      </div>
+
+      {% if product.media.size > 1 %}
+        <div class="ax-pdp__thumbs" role="tablist">
+          {% for media in product.media %}
+            <button
+              type="button"
+              class="ax-pdp__thumb {% if forloop.first %}is-active{% endif %}"
+              data-thumb-index="{{ forloop.index0 }}"
+              aria-label="{{ section.settings.label_image | replace: '[nr]', forloop.index | escape }}"
+              aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+            >
+              <img
+                src="{{ media.preview_image | image_url: width: 200 }}"
+                alt="{{ media.alt | default: product.title | escape }}"
+                width="90"
+                height="90"
+                loading="lazy"
+              >
+            </button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- RIGHT COLUMN: BUY BOX & ACCORDIONS -->
+    <div class="ax-pdp__info">
+      
+      <!-- Brand & Rating Row -->
+      <div class="ax-pdp__top-meta">
+        <div class="ax-pdp__brand">
+          {% if section.settings.brand_logo != blank %}
+            <img src="{{ section.settings.brand_logo | image_url: width: 240 }}" alt="{{ product.vendor | escape }}" height="34">
+          {% else %}
+            <span class="ax-pdp__brand-text">{{ product.vendor | default: section.settings.label_brand | escape }}</span>
+          {% endif %}
+        </div>
+        {% if section.settings.show_rating_placeholder %}
+          <div class="ax-pdp__rating">
+            <span class="ax-pdp__rating-score">{{ section.settings.rating_score }}</span>
+            <span class="ax-pdp__stars" aria-hidden="true">★★★★★</span>
+            <span class="ax-pdp__rating-count">({{ section.settings.rating_count }})</span>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Title & Subtitle -->
+      <h1 class="ax-pdp__title">{{ product.title }}</h1>
+      {% if product.metafields.custom.subtitle != blank %}
+        <p class="ax-pdp__subtitle">{{ product.metafields.custom.subtitle.value }}</p>
+      {% endif %}
+
+      <!-- Price & Unit Price (PAngV) -->
+      <div class="ax-pdp__price-box" data-price-container>
+        <div class="ax-pdp__price-row">
+          <span class="ax-pdp__price {% if current_variant.compare_at_price > current_variant.price %}is-sale{% endif %}" data-price>
+            {{ current_variant.price | money }}
+          </span>
+          {% if current_variant.compare_at_price > current_variant.price %}
+            <span class="ax-pdp__compare-price" data-compare-price>
+              {{ current_variant.compare_at_price | money }}
+            </span>
+          {% endif %}
+        </div>
+
+        <p class="ax-pdp__unit-price">
+          {% if current_variant.title != 'Default Title' %}
+            <span data-variant-size>{{ current_variant.title }}</span>
+          {% endif %}
+          {% if current_variant.unit_price %}
+            (<span data-unit-price>{{ current_variant.unit_price | money }} / {{ current_variant.unit_price_measurement.reference_value }}{{ current_variant.unit_price_measurement.reference_unit }}</span>, {{ section.settings.label_unit | escape }})
+          {% else %}
+            ({{ section.settings.label_tax | escape }} <a href="{{ shop.shipping_policy.url | default: '/policies/shipping-policy' }}">{{ section.settings.label_shipping | escape }}</a>)
+          {% endif %}
+        </p>
+
+        {% if best_price_30d != blank and current_variant.compare_at_price > current_variant.price %}
+          <p class="ax-pdp__best-price">{{ section.settings.label_best | escape }} {{ best_price_30d | money }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Variant Tile Selector -->
+      {% unless product.has_only_default_variant %}
+        <div class="ax-pdp__variants">
+          <p class="ax-pdp__variants-label">
+            {{ product.options.first }} {{ section.settings.label_select | escape }} ({{ product.variants.size }}):
+          </p>
+          <div class="ax-pdp__variant-grid">
+            {% for variant in product.variants %}
+              {%- liquid
+                assign badge_text = variant.metafields.custom.badge.value
+              -%}
+              <button
+                type="button"
+                class="ax-pdp__variant-card {% if variant.id == current_variant.id %}is-selected{% endif %} {% unless variant.available %}is-soldout{% endunless %}"
+                data-variant-id="{{ variant.id }}"
+                data-variant-price="{{ variant.price | money }}"
+                data-variant-compare="{{ variant.compare_at_price | money }}"
+                data-variant-title="{{ variant.title | escape }}"
+                data-variant-available="{{ variant.available }}"
+                data-variant-unit="{% if variant.unit_price %}{{ variant.unit_price | money }} / {{ variant.unit_price_measurement.reference_value }}{{ variant.unit_price_measurement.reference_unit }}{% endif %}"
+                {% if variant.featured_media %}data-variant-media-id="{{ variant.featured_media.id }}"{% endif %}
+              >
+                {% if badge_text != blank %}
+                  <span class="ax-pdp__variant-badge">{{ badge_text }}</span>
+                {% endif %}
+                <span class="ax-pdp__variant-name">{{ variant.title }}</span>
+                <span class="ax-pdp__variant-price">{{ variant.price | money }}</span>
+                {% unless variant.available %}
+                  <span class="ax-pdp__variant-sub">{{ section.settings.label_sold | escape }}</span>
+                {% endunless %}
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+      {% endunless %}
+
+      <!-- Stock Status -->
+      <div class="ax-pdp__stock" data-stock-indicator>
+        <span class="ax-pdp__stock-dot {% unless current_variant.available %}is-out{% endunless %}"></span>
+        <span data-stock-text>
+          {% if current_variant.available %}{{ section.settings.label_stock | escape }}{% else %}{{ section.settings.label_out | escape }}{% endif %}
+        </span>
+      </div>
+
+      <!-- Add to Cart Form -->
+      {% form 'product', product, id: 'ax-product-form', class: 'ax-pdp__form' %}
+        <input type="hidden" name="id" value="{{ current_variant.id }}" data-variant-input>
+        <div class="ax-pdp__cta-row">
+          <button type="button" class="ax-pdp__wishlist-btn" aria-label="{{ section.settings.label_wishlist | escape }}" data-wishlist-toggle>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+          </button>
+          <button
+            type="submit"
+            name="add"
+            class="ax-pdp__submit-btn"
+            data-submit-btn
+            {% unless current_variant.available %}disabled{% endunless %}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>
+            </svg>
+            <span data-submit-text>
+              {% if current_variant.available %}{{ section.settings.label_cart | escape }}{% else %}{{ section.settings.label_sold | escape }}{% endif %}
+            </span>
+          </button>
+        </div>
+      {% endform %}
+
+      <!-- Service & Shipping Box -->
+      <div class="ax-pdp__service-box">
+        <div class="ax-pdp__service-item">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          <span><strong>{{ section.settings.delivery_text }}</strong></span>
+        </div>
+        <div class="ax-pdp__service-item">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <span><strong>{{ section.settings.free_shipping_text }}</strong></span>
+        </div>
+        <div class="ax-pdp__service-item">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+          <span>{{ section.settings.return_text }}</span>
+        </div>
+        {% if section.settings.bonus_text != blank %}
+          <div class="ax-pdp__service-item">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+            <span>{{ section.settings.bonus_text }}</span>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Accordion Tabs -->
+      <div class="ax-pdp__accordions">
+        {% if product.metafields.custom.highlights != blank %}
+          <details class="ax-pdp__acc" open>
+            <summary>{{ section.settings.label_highlights | escape }} <span class="ax-pdp__chevron">⌄</span></summary>
+            <div class="ax-pdp__acc-body rte">{{ product.metafields.custom.highlights | metafield_tag }}</div>
+          </details>
+        {% endif %}
+
+        <details class="ax-pdp__acc" {% if product.metafields.custom.highlights == blank %}open{% endif %}>
+          <summary>{{ section.settings.label_details | escape }} <span class="ax-pdp__chevron">⌄</span></summary>
+          <div class="ax-pdp__acc-body rte">
+            {% if product.metafields.custom.details != blank %}
+              {{ product.metafields.custom.details | metafield_tag }}
+            {% else %}
+              {{ product.description }}
+            {% endif %}
+            {% if current_variant.sku != blank %}
+              <p class="ax-pdp__sku">{{ section.settings.label_sku | escape }} {{ current_variant.sku }}</p>
+            {% endif %}
+          </div>
+        </details>
+
+        {% if product.metafields.custom.inci != blank %}
+          <details class="ax-pdp__acc">
+            <summary>{{ section.settings.label_inci | escape }} <span class="ax-pdp__chevron">⌄</span></summary>
+            <div class="ax-pdp__acc-body rte">{{ product.metafields.custom.inci.value | newline_to_br }}</div>
+          </details>
+        {% endif %}
+
+        {% if product.metafields.custom.usage != blank %}
+          <details class="ax-pdp__acc">
+            <summary>{{ section.settings.label_usage | escape }} <span class="ax-pdp__chevron">⌄</span></summary>
+            <div class="ax-pdp__acc-body rte">{{ product.metafields.custom.usage | metafield_tag }}</div>
+          </details>
+        {% endif %}
+
+        <details class="ax-pdp__acc">
+          <summary>{{ section.settings.label_manufacturer | escape }} <span class="ax-pdp__chevron">⌄</span></summary>
+          <div class="ax-pdp__acc-body rte">
+            {% if product.metafields.custom.manufacturer != blank %}
+              {{ product.metafields.custom.manufacturer | metafield_tag }}
+            {% else %}
+              {{ section.settings.default_manufacturer }}
+            {% endif %}
+          </div>
+        </details>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Lightbox Modal for Zoom -->
+  <div class="ax-pdp__lightbox" hidden data-lightbox>
+    <button type="button" class="ax-pdp__lightbox-close" aria-label="{{ section.settings.label_close | escape }}" data-lightbox-close>×</button>
+    <img src="" alt="" data-lightbox-img>
+  </div>
+</div>
+
+<style>
+  #ax-pdp-{{ section.id }} {
+    --ax-accent: {{ section.settings.accent_color }};
+    --ax-btn-bg: {{ section.settings.button_bg }};
+    --ax-btn-text: {{ section.settings.button_text }};
+    --ax-surface: #F7F7F7;
+    --ax-border: #E2E2E2;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 28px 20px 60px;
+    color: #1A1A1A;
+  }
+
+  #ax-pdp-{{ section.id }} .ax-pdp__grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+
+  /* Gallery */
+  #ax-pdp-{{ section.id }} .ax-pdp__media {
+    position: sticky;
+    top: 24px;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__main-stage {
+    position: relative;
+    background: var(--ax-surface);
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__slide {
+    display: none;
+    width: 100%;
+    height: 100%;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__slide.is-active {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__zoom-btn {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--ax-border);
+    background: #FFFFFF;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__thumbs {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__thumb {
+    aspect-ratio: 1 / 1;
+    padding: 2px;
+    border: 1px solid transparent;
+    background: var(--ax-surface);
+    cursor: pointer;
+    overflow: hidden;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__thumb.is-active {
+    border-color: #1A1A1A;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* Right Column */
+  #ax-pdp-{{ section.id }} .ax-pdp__top-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__brand-text {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ax-accent);
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__rating {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__rating-count {
+    text-decoration: underline;
+    font-weight: 400;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__title {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0 0 4px;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__subtitle {
+    font-size: 15px;
+    color: #555555;
+    margin: 0 0 18px;
+  }
+
+  /* Prices */
+  #ax-pdp-{{ section.id }} .ax-pdp__price-box {
+    margin-bottom: 20px;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__price {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ax-accent);
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__compare-price {
+    font-size: 15px;
+    color: #777;
+    text-decoration: line-through;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__unit-price,
+  #ax-pdp-{{ section.id }} .ax-pdp__best-price {
+    font-size: 13px;
+    color: #555;
+    margin: 4px 0 0;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__unit-price a {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  /* Variant Cards */
+  #ax-pdp-{{ section.id }} .ax-pdp__variants {
+    margin: 22px 0 18px;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__variants-label {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0 0 14px;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__variant-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__variant-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 82px;
+    padding: 14px 8px 10px;
+    border: 1px solid var(--ax-border);
+    background: #FFFFFF;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.15s ease;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__variant-card.is-selected {
+    border: 2px solid #1A1A1A;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__variant-card.is-soldout {
+    opacity: 0.5;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__variant-badge {
+    position: absolute;
+    top: -11px;
+    left: -1px;
+    right: -1px;
+    background: #EFE7F6;
+    color: #1A1A1A;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__variant-name {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__variant-price {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ax-accent);
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__variant-sub {
+    font-size: 11px;
+    color: #666;
+    margin-top: 2px;
+  }
+
+  /* Stock & CTA */
+  #ax-pdp-{{ section.id }} .ax-pdp__stock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__stock-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #3A7D2C;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__stock-dot.is-out {
+    background: #C92A2A;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__cta-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__wishlist-btn {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    border: 1px solid #1A1A1A;
+    background: #FFFFFF;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__wishlist-btn.is-liked svg {
+    fill: var(--ax-accent);
+    stroke: var(--ax-accent);
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__submit-btn {
+    flex: 1;
+    height: 52px;
+    border: 0;
+    background: var(--ax-btn-bg);
+    color: var(--ax-btn-text);
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__submit-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Service Box */
+  #ax-pdp-{{ section.id }} .ax-pdp__service-box {
+    border: 1px solid var(--ax-border);
+    margin-bottom: 24px;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__service-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--ax-border);
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__service-item:last-child {
+    border-bottom: 0;
+  }
+
+  /* Accordions */
+  #ax-pdp-{{ section.id }} .ax-pdp__accordions {
+    border-top: 1px solid var(--ax-border);
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__acc {
+    border-bottom: 1px solid var(--ax-border);
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__acc summary {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 4px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__acc summary::-webkit-details-marker {
+    display: none;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__chevron {
+    font-size: 20px;
+    line-height: 1;
+    transition: transform 0.2s ease;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__acc[open] .ax-pdp__chevron {
+    transform: rotate(180deg);
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__acc-body {
+    padding: 0 4px 18px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #333;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__sku {
+    margin-top: 12px;
+    font-size: 12px;
+    color: #777;
+  }
+
+  /* Lightbox */
+  #ax-pdp-{{ section.id }} .ax-pdp__lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(255,255,255,0.96);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__lightbox[hidden] {
+    display: none;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__lightbox img {
+    max-width: 90vw;
+    max-height: 90vh;
+    object-fit: contain;
+  }
+  #ax-pdp-{{ section.id }} .ax-pdp__lightbox-close {
+    position: absolute;
+    top: 20px;
+    right: 24px;
+    font-size: 32px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  @media (max-width: 989px) {
+    #ax-pdp-{{ section.id }} .ax-pdp__grid {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    #ax-pdp-{{ section.id }} .ax-pdp__media {
+      position: static;
+    }
+    #ax-pdp-{{ section.id }} .ax-pdp__thumbs {
+      grid-template-columns: repeat(5, 1fr);
+    }
+  }
+</style>
+
+<script>
+(() => {
+  const root = document.getElementById('ax-pdp-{{ section.id }}');
+  if (!root) return;
+
+  const slides = [...root.querySelectorAll('.ax-pdp__slide')];
+  const thumbs = [...root.querySelectorAll('.ax-pdp__thumb')];
+
+  function showSlide(index) {
+    if (!slides[index]) return;
+    slides.forEach((s, i) => s.classList.toggle('is-active', i === index));
+    thumbs.forEach((t, i) => {
+      t.classList.toggle('is-active', i === index);
+      t.setAttribute('aria-selected', String(i === index));
+    });
+  }
+
+  thumbs.forEach((thumb) => {
+    thumb.addEventListener('click', () => {
+      showSlide(Number(thumb.dataset.thumbIndex));
+    });
+  });
+
+  // Zoom Lightbox
+  const zoomBtn = root.querySelector('[data-zoom-trigger]');
+  const lightbox = root.querySelector('[data-lightbox]');
+  const lightboxImg = root.querySelector('[data-lightbox-img]');
+  const lightboxClose = root.querySelector('[data-lightbox-close]');
+
+  zoomBtn?.addEventListener('click', () => {
+    const activeImg = root.querySelector('.ax-pdp__slide.is-active img');
+    if (!activeImg) return;
+    lightboxImg.src = activeImg.currentSrc || activeImg.src;
+    lightbox.hidden = false;
+  });
+
+  lightboxClose?.addEventListener('click', () => { lightbox.hidden = true; });
+  lightbox?.addEventListener('click', (e) => { if (e.target === lightbox) lightbox.hidden = true; });
+
+  // Variant Tile Switching
+  const variantCards = [...root.querySelectorAll('.ax-pdp__variant-card')];
+  const variantInput = root.querySelector('[data-variant-input]');
+  const priceEl = root.querySelector('[data-price]');
+  const sizeEl = root.querySelector('[data-variant-size]');
+  const unitEl = root.querySelector('[data-unit-price]');
+  const stockDot = root.querySelector('.ax-pdp__stock-dot');
+  const stockText = root.querySelector('[data-stock-text]');
+  const submitBtn = root.querySelector('[data-submit-btn]');
+  const submitText = root.querySelector('[data-submit-text]');
+
+  variantCards.forEach((card) => {
+    card.addEventListener('click', () => {
+      variantCards.forEach((c) => c.classList.remove('is-selected'));
+      card.classList.add('is-selected');
+
+      const isAvailable = card.dataset.variantAvailable === 'true';
+      variantInput.value = card.dataset.variantId;
+      if (priceEl) priceEl.textContent = card.dataset.variantPrice;
+      if (sizeEl) sizeEl.textContent = card.dataset.variantTitle;
+      if (unitEl && card.dataset.variantUnit) unitEl.textContent = card.dataset.variantUnit;
+
+      if (stockDot) stockDot.classList.toggle('is-out', !isAvailable);
+      if (stockText) stockText.textContent = isAvailable ? root.dataset.stock : root.dataset.out;
+      if (submitBtn) submitBtn.disabled = !isAvailable;
+      if (submitText) submitText.textContent = isAvailable ? root.dataset.cart : root.dataset.sold;
+
+      // Switch to variant image if assigned
+      const mediaId = card.dataset.variantMediaId;
+      if (mediaId) {
+        const targetIndex = slides.findIndex((s) => s.dataset.mediaId === mediaId);
+        if (targetIndex >= 0) showSlide(targetIndex);
+      }
+
+      // Update URL parameter without reload
+      const url = new URL(window.location.href);
+      url.searchParams.set('variant', card.dataset.variantId);
+      window.history.replaceState({}, '', url);
+    });
+  });
+
+  // Wishlist heart toggle
+  const wishBtn = root.querySelector('[data-wishlist-toggle]');
+  wishBtn?.addEventListener('click', () => {
+    wishBtn.classList.toggle('is-liked');
+  });
+})();
+</script>
+
+{% schema %}
+{
+  "name": "AURENYX Product Main",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "brand_logo",
+      "label": "Markenlogo (optional)"
+    },
+    {
+      "type": "color",
+      "id": "accent_color",
+      "label": "Akzentfarbe (Preis & Marke)",
+      "default": "#5B1422"
+    },
+    {
+      "type": "color",
+      "id": "button_bg",
+      "label": "Warenkorb-Button Hintergrund",
+      "default": "#1A1A1A"
+    },
+    {
+      "type": "color",
+      "id": "button_text",
+      "label": "Warenkorb-Button Textfarbe",
+      "default": "#FFFFFF"
+    },
+    {
+      "type": "header",
+      "content": "Bewertungsanzeige"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_rating_placeholder",
+      "label": "Bewertungs-Kopfzeile anzeigen",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "rating_score",
+      "label": "Durchschnittsnote",
+      "default": "4.9"
+    },
+    {
+      "type": "text",
+      "id": "rating_count",
+      "label": "Anzahl Bewertungen",
+      "default": "128"
+    },
+    {
+      "type": "header",
+      "content": "Service- & Versandbox"
+    },
+    {
+      "type": "text",
+      "id": "delivery_text",
+      "label": "Lieferzeit-Hinweis",
+      "default": "Lieferung in 2–4 Werktagen"
+    },
+    {
+      "type": "text",
+      "id": "free_shipping_text",
+      "label": "Versandkostenfrei-Hinweis",
+      "default": "Kostenloser Versand ab 34,90 €"
+    },
+    {
+      "type": "text",
+      "id": "return_text",
+      "label": "Rückgabe-Hinweis",
+      "default": "30 Tage Rückgaberecht & kostenloser Rückversand"
+    },
+    {
+      "type": "text",
+      "id": "bonus_text",
+      "label": "Gratisproben / Bonus (leer lassen zum Ausblenden)",
+      "default": "Gratis Haarpflege-Probe zu jeder Bestellung"
+    },
+    {
+      "type": "richtext",
+      "id": "default_manufacturer",
+      "label": "Standardtext Hersteller & GPSR",
+      "default": "<p>hioo professional • EU-konforme Salon-Haarpflege.</p>"
+    },
+    {
+      "type": "header",
+      "content": "Produkttexte"
+    },
+    {
+      "type": "paragraph",
+      "content": "Titel, Marke und Beschreibung unter Produkte bearbeiten. Die Inhalte der Dropdowns stammen aus den Produktmetafeldern custom.highlights, custom.details, custom.inci, custom.usage und custom.manufacturer."
+    },
+    {
+      "type": "text",
+      "id": "label_brand",
+      "label": "Ersatztext bei fehlender Marke",
+      "default": "hioo professional"
+    },
+    {
+      "type": "text",
+      "id": "label_image",
+      "label": "Bildauswahl ([nr] ist die Bildnummer)",
+      "default": "Bild [nr] anzeigen"
+    },
+    {
+      "type": "header",
+      "content": "Preis und Varianten"
+    },
+    {
+      "type": "text",
+      "id": "label_tax",
+      "label": "Steuerhinweis",
+      "default": "inkl. MwSt., zzgl."
+    },
+    {
+      "type": "text",
+      "id": "label_unit",
+      "label": "Steuerhinweis beim Grundpreis",
+      "default": "inkl. MwSt."
+    },
+    {
+      "type": "text",
+      "id": "label_best",
+      "label": "Bestpreis",
+      "default": "30-Tage-Bestpreis:"
+    },
+    {
+      "type": "text",
+      "id": "label_select",
+      "label": "Text nach dem Optionsnamen",
+      "default": "wählen"
+    },
+    {
+      "type": "text",
+      "id": "label_shipping",
+      "label": "Link zur Versandrichtlinie",
+      "default": "Versandkosten"
+    },
+    {
+      "type": "header",
+      "content": "Bestand und Warenkorb"
+    },
+    {
+      "type": "text",
+      "id": "label_stock",
+      "label": "Verfügbar",
+      "default": "Auf Lager"
+    },
+    {
+      "type": "text",
+      "id": "label_out",
+      "label": "Nicht verfügbar",
+      "default": "Derzeit nicht auf Lager"
+    },
+    {
+      "type": "text",
+      "id": "label_cart",
+      "label": "Kaufen",
+      "default": "In den Warenkorb"
+    },
+    {
+      "type": "text",
+      "id": "label_sold",
+      "label": "Kaufen bei fehlendem Bestand",
+      "default": "Ausverkauft"
+    },
+    {
+      "type": "text",
+      "id": "label_wishlist",
+      "label": "Merkzettel",
+      "default": "Auf den Merkzettel"
+    },
+    {
+      "type": "header",
+      "content": "Überschriften und Artikelnummer"
+    },
+    {
+      "type": "text",
+      "id": "label_highlights",
+      "label": "Highlights",
+      "default": "Highlights"
+    },
+    {
+      "type": "text",
+      "id": "label_details",
+      "label": "Produktdetails",
+      "default": "Produktdetails"
+    },
+    {
+      "type": "text",
+      "id": "label_sku",
+      "label": "Artikelnummer",
+      "default": "Artikelnr.:"
+    },
+    {
+      "type": "text",
+      "id": "label_inci",
+      "label": "Inhaltsstoffe",
+      "default": "Inhaltsstoffe"
+    },
+    {
+      "type": "text",
+      "id": "label_usage",
+      "label": "Anwendung",
+      "default": "Anwendung"
+    },
+    {
+      "type": "text",
+      "id": "label_manufacturer",
+      "label": "Hersteller",
+      "default": "Hersteller & Gewährleistung"
+    },
+    {
+      "type": "header",
+      "content": "Bilder"
+    },
+    {
+      "type": "text",
+      "id": "label_zoom",
+      "label": "Bild vergrößern",
+      "default": "Bild vergrößern"
+    },
+    {
+      "type": "text",
+      "id": "label_close",
+      "label": "Bild schließen",
+      "default": "Schließen"
+    }
+  ],
+  "presets": [
+    {
+      "name": "AURENYX Product Main"
+    }
+  ]
+}
+{% endschema %}
